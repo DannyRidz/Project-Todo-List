@@ -1,0 +1,20 @@
+{
+    "name": "project-todo-list",
+    "version": "1.0.0",
+    "description": "A modular todo list application for The Odin Project",
+    "main": "src/index.js",
+    "scripts": {
+        "build": "webpack"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "devDependencies": {
+        "name": "project-todo-list",
+        "version": "1.0.0",
+        "description": "A modular todo list application for The Odin Project",
+        "main": "github:src/index.js",
+        "author": "",
+        "license": "ISC"
+    }
+}

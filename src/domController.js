@@ -1,54 +1,100 @@
-import { todoManager } from "./todoManager.js";
+import { todoManager } from './todoManager.js';
+import { Todo } from './todo.js';
 
 export function renderApp() {
-    const content = document.querySelector(#content);
-    content.innerHTML = ''
+    const content = document.querySelector("#content");
+    content.innerHTML = ""; // Wipe previous view
 
-    const sidebar = document.createElement('aside');
-    const mainDisplay = document.createElement('main');
+    // Layout Containers
+    const sidebar = document.createElement("aside");
+    const main = document.createElement("main");
 
-    const projects = todoManager.getProjects();
-    projects.forEach(project => {
-        const projectBtn = document.createElement('button');
-        projectBtn.textContent = project.name;
-        sidebar.appendChild(projectBtn);
+    // --- SIDEBAR SECTION ---
+    const smartHeading = document.createElement("h3");
+    smartHeading.textContent = "Filters";
+    sidebar.appendChild(smartHeading);
+
+    const todayBtn = document.createElement("button");
+    todayBtn.textContent = "📅 Today";
+    if (todoManager.currentView === 'today') todayBtn.classList.add("active");
+    todayBtn.addEventListener("click", () => {
+        todoManager.currentView = 'today';
+        renderApp();
+    });
+    sidebar.appendChild(todayBtn);
+
+    const projectHeading = document.createElement("h3");
+    projectHeading.textContent = "Projects";
+    sidebar.appendChild(projectHeading);
+
+    // Loop through and render projects
+    todoManager.projects.forEach((proj, idx) => {
+        const projBtn = document.createElement("button");
+        projBtn.textContent = proj.name;
+        if (todoManager.currentView === 'project' && idx === todoManager.currentProjectIndex) {
+            projBtn.classList.add("active");
+        }
+        projBtn.addEventListener("click", () => {
+            todoManager.currentView = 'project';
+            todoManager.currentProjectIndex = idx;
+            renderApp();
+        });
+        sidebar.appendChild(projBtn);
     });
 
+    // --- MAIN TASK DISPLAY SECTION ---
+    const currentTitle = document.createElement("h1");
+    currentTitle.textContent = todoManager.currentView === 'today'
+        ? "Tasks Due Today"
+        : todoManager.projects[todoManager.currentProjectIndex].name;
+    main.appendChild(currentTitle);
+
+    // Task input form (Only visible when viewing a normal project list)
+    if (todoManager.currentView === 'project') {
+        const form = document.createElement("form");
+        form.innerHTML = `
+            <input type="text" id="task-title" placeholder="New Task..." required />
+            <input type="date" id="task-date" required />
+            <button type="submit">Add</button>
+        `;
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = document.querySelector("#task-title").value;
+            const date = document.querySelector("#task-date").value;
+
+            const newTodo = new Todo(title, "No description", date, "Medium");
+            todoManager.projects[todoManager.currentProjectIndex].addTodo(newTodo);
+            todoManager.saveToLocalStorage();
+            renderApp();
+        });
+        main.appendChild(form);
+    }
+
+    // List out the current active tasks list
+    const taskList = document.createElement("ul");
+    const activeTodos = todoManager.getActiveTodos();
+
+    activeTodos.forEach(todo => {
+        const li = document.createElement("li");
+        li.className = `task-item priority-${todo.priority.toLowerCase()}`;
+        if (todo.complete) li.classList.add("completed");
+
+        li.innerHTML = `
+            <input type="checkbox" ${todo.complete ? "checked" : ""} />
+            <span>${todo.title} (${todo.dueDate})</span>
+        `;
+
+        // Checkbox click listener
+        li.querySelector("input").addEventListener("change", () => {
+            todo.toggleComplete();
+            todoManager.saveToLocalStorage();
+            renderApp();
+        });
+
+        taskList.appendChild(li);
+    });
+
+    main.appendChild(taskList);
     content.appendChild(sidebar);
-    content.appendChild(mainDisplay);
+    content.appendChild(main);
 }
-
-function createTodoForm() {
-    const form = document.createElement('form');
-    form.id = "todo-form";
-
-    form.innerHTML = `
-        < input type = "text" id = "form-title" placeholder = "Task Title" required />
-        <textarea id="form-desc" placeholder="Description"></textarea>
-        <input type="date" id="form-date" required />
-        <select id="form-priority">
-            <option value="Low">Low</option>
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
-        </select>
-        <button type="submit">Save Task</button>
-    `
-
-    return form;
-}
-
-form.addEventListener('submit', function (event) {
-    event.preventDefault();
-});
-
-const title = document.querySelector('#form-title').value;
-const desc = document.querySelector('#form-desc').value;
-const date = document.querySelector('#form-date').value;
-const priority = document.querySelector('#form-priority').value;
-
-const userTodo = new Todo(title, desc, date, priority);
-
-activeProject.addTodo(userTodo);
-
-form.reset();
-renderApp();
